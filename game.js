@@ -9,7 +9,9 @@ const store = {
 };
 let style = store.get('style', 'pixel');
 let soundOn = store.get('sound', 'off') === 'on';
-let best = +store.get('best', 0) || 0;
+let steady = store.get('steady', 'off') === 'on';
+const bestKey = () => steady ? 'bestSteady' : 'best';
+let best = +store.get(bestKey(), 0) || 0;
 
 /* ---------- world / sizing ---------- */
 const SC = { // world units per source unit, per style
@@ -179,7 +181,7 @@ const overlap = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1
 function update(dt) {
   const p = G.p;
   G.t += dt;
-  G.speed = Math.min(680, 280 + G.t * 4.5);
+  G.speed = steady ? 300 : Math.min(680, 280 + G.t * 4.5);
   G.dist += G.speed * dt;
   G.score = Math.floor(G.dist / 40);
   if (G.score >= G.nextPoint) { G.nextPoint += 100; G.flash = .6; beep('point'); }
@@ -247,7 +249,7 @@ function updateParts(dt) {
 }
 function gameOver() {
   state = 'over';
-  if (G.score > best) { best = G.score; store.set('best', best); $('newBest').hidden = false; } else $('newBest').hidden = true;
+  if (G.score > best) { best = G.score; store.set(bestKey(), best); $('newBest').hidden = false; } else $('newBest').hidden = true;
   $('overScore').textContent = G.score; $('overBest').textContent = best;
   $('over').hidden = false;
 }
@@ -380,6 +382,12 @@ function setStyle(s) {
   document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === s));
   document.body.dataset.style = s;
 }
+function setSteady(on) {
+  steady = on; store.set('steady', on ? 'on' : 'off');
+  best = +store.get(bestKey(), 0) || 0; $('titleBest').textContent = best;
+  const b = $('speedBtn'); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Speed: steady' : 'Speed: speeds up';
+}
+$('speedBtn').addEventListener('click', () => setSteady(!steady));
 function setSound(on) {
   soundOn = on; store.set('sound', on ? 'on' : 'off');
   document.querySelectorAll('.snd').forEach(b => { b.setAttribute('aria-pressed', on); b.textContent = on ? 'Sound on' : 'Sound off'; });
@@ -394,6 +402,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 
 setStyle(style);
 document.querySelectorAll('.snd').forEach(b => { b.setAttribute('aria-pressed', soundOn); b.textContent = soundOn ? 'Sound on' : 'Sound off'; });
+setSteady(steady);
 $('titleBest').textContent = best;
 resize();
 requestAnimationFrame(frame);

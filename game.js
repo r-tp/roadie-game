@@ -379,21 +379,24 @@ function start() {
 }
 function setStyle(s) {
   style = s; store.set('style', s);
-  document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === s));
+  mark('style', s);
   document.body.dataset.style = s;
 }
 function setSteady(on) {
   steady = on; store.set('steady', on ? 'on' : 'off');
   best = +store.get(bestKey(), 0) || 0; $('titleBest').textContent = best;
-  const b = $('speedBtn'); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Speed: steady' : 'Speed: speeds up';
+  mark('speed', on ? 'steady' : 'ramp');
 }
-$('speedBtn').addEventListener('click', () => setSteady(!steady));
+function mark(set, val) { document.querySelectorAll(`[data-set=${set}]`).forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.val === val); }); }
+document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.val;
+  if (b.dataset.set === 'style') setStyle(v); else if (b.dataset.set === 'sound') setSound(v === 'on'); else setSteady(v === 'steady');
+}));
 function setSound(on) {
   soundOn = on; store.set('sound', on ? 'on' : 'off');
-  document.querySelectorAll('.snd').forEach(b => { b.setAttribute('aria-pressed', on); b.textContent = on ? 'Sound on' : 'Sound off'; });
+  mark('sound', on ? 'on' : 'off'); document.querySelectorAll('.snd').forEach(b => { b.textContent = on ? 'Sound: On' : 'Sound: Off'; });
   if (on) beep('point');
 }
-document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.style)));
 document.querySelectorAll('.snd').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn); }));
 $('play').addEventListener('click', start);
 $('again').addEventListener('click', start);
@@ -401,7 +404,7 @@ $('menu').addEventListener('click', () => { state = 'title'; newGame(); $('over'
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 setStyle(style);
-document.querySelectorAll('.snd').forEach(b => { b.setAttribute('aria-pressed', soundOn); b.textContent = soundOn ? 'Sound on' : 'Sound off'; });
+mark('sound', soundOn ? 'on' : 'off'); document.querySelectorAll('.snd').forEach(b => { b.textContent = soundOn ? 'Sound: On' : 'Sound: Off'; });
 setSteady(steady);
 $('titleBest').textContent = best;
 resize();

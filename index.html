@@ -29,8 +29,16 @@ p{margin:8px 0}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 button{font:800 18px "Avenir Next","Trebuchet MS",sans-serif;min-height:48px;padding:10px 22px;border:3px solid #2a1a12;border-radius:999px;background:#fff;color:#2a1a12;cursor:pointer}
 body[data-style=pixel] button{border-radius:0}
-button[aria-pressed=true]{background:#2b8a9a;color:#fff}
-.go{background:#f07a2a;font-size:22px;padding:12px 40px}
+.sets{display:grid;gap:10px;margin:14px 0 16px}
+.set{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:10px;text-align:left}
+.lbl{font-weight:800;font-size:17px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:3px solid #2a1a12;border-radius:999px;overflow:hidden;background:#eadcc2}
+body[data-style=pixel] .seg{border-radius:0}
+.seg button{border:0;border-radius:0;min-height:52px;padding:8px 10px;background:transparent;color:#8a7360;font-size:17px}
+.seg button+button{border-left:3px solid #2a1a12}
+.seg button[aria-checked=true]{background:#f07a2a;color:#2a1a12}
+.seg button[aria-checked=true]::before{content:"\2713  ";font-weight:900}
+.go{background:#2b8a9a;color:#fff;font-size:22px;padding:12px 40px}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-weight:900;font-size:22px;color:#2a1a12}
 #hud .r{display:flex;gap:16px;align-items:center}
 #hud button{pointer-events:auto;min-height:40px;font-size:14px;padding:6px 14px}
@@ -47,16 +55,19 @@ body[data-style=pixel] #meterBar{border-radius:0}
 <canvas id="game"></canvas>
 <div id="hud" hidden>
  <div id="meter"><span>Flap</span><div id="meterBar"><div id="meterFill"></div></div></div>
- <div class="r"><span id="best">HI 00000</span><span id="score">00000</span><button class="snd" aria-pressed="false">Sound off</button></div>
+ <div class="r"><span id="best">HI 00000</span><span id="score">00000</span><button class="snd" aria-pressed="false">Sound: Off</button></div>
 </div>
 <div class="panel" id="title">
  <div class="box">
   <h1>Roadie</h1>
   <p>Best: <b id="titleBest">0</b> <small style="opacity:.6">(kept separately for each speed)</small></p>
-  <p style="font-size:12px;opacity:.5;margin:0">version 4</p>
+  <p style="font-size:12px;opacity:.5;margin:0">version 5</p>
   <div class="how"><b>Tap</b> to jump. <b>Tap again in the air</b> to flap and glide when the meter is gold.<br><b>Hold</b> or <b>swipe down</b> to duck; swipe down in the air to drop fast.</div>
-  <div class="row"><button data-style="pixel">Pixel</button><button data-style="cartoon">Cartoon</button></div>
-  <div class="row"><button class="snd" aria-pressed="false">Sound off</button><button id="speedBtn" aria-pressed="false">Speed: speeds up</button></div>
+  <div class="sets">
+   <div class="set"><span class="lbl">Style</span><div class="seg" role="radiogroup" aria-label="Style"><button data-set="style" data-val="pixel">Pixel</button><button data-set="style" data-val="cartoon">Cartoon</button></div></div>
+   <div class="set"><span class="lbl">Sound</span><div class="seg" role="radiogroup" aria-label="Sound"><button data-set="sound" data-val="off">Off</button><button data-set="sound" data-val="on">On</button></div></div>
+   <div class="set"><span class="lbl">Speed</span><div class="seg" role="radiogroup" aria-label="Speed"><button data-set="speed" data-val="ramp">Speeds up</button><button data-set="speed" data-val="steady">Steady</button></div></div>
+  </div>
   <div class="row"><button class="go" id="play">Run!</button></div>
  </div>
 </div>
@@ -69,7 +80,7 @@ body[data-style=pixel] #meterBar{border-radius:0}
   <div class="row"><button id="menu">Menu</button></div>
  </div>
 </div>
-<script src="sprites.js?v=4"></script>
-<script src="game.js?v=4"></script>
+<script src="sprites.js?v=5"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>

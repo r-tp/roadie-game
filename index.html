@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Roadie</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Roadie">
+<meta name="theme-color" content="#2a1a12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a12;overscroll-behavior:none;touch-action:none}
+body{font:16px/1.4 "Avenir Next","Trebuchet MS",system-ui,sans-serif;color:#2a1a12}
+canvas{display:block;position:fixed;inset:0}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);background:rgba(42,26,18,.35)}
+.panel[hidden],#hud[hidden],#newBest[hidden]{display:none}
+.box{background:#fff8ea;border:4px solid #2a1a12;border-radius:22px;padding:22px 26px;text-align:center;max-width:440px;width:100%;box-shadow:0 8px 0 #2a1a12}
+body[data-style=pixel] .box{border-radius:0;box-shadow:8px 8px 0 #2a1a12}
+h1{font:900 54px/1 "Avenir Next","Trebuchet MS",sans-serif;margin:0;letter-spacing:-1px;color:#f07a2a;-webkit-text-stroke:2px #2a1a12}
+h2{margin:0 0 6px;font-size:30px}
+p{margin:8px 0}
+.how{font-size:15px;color:#6b5242;text-align:left;margin:12px 0}
+.how b{color:#1f7f8f}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+button{font:800 18px "Avenir Next","Trebuchet MS",sans-serif;min-height:48px;padding:10px 22px;border:3px solid #2a1a12;border-radius:999px;background:#fff;color:#2a1a12;cursor:pointer}
+body[data-style=pixel] button{border-radius:0}
+button[aria-pressed=true]{background:#2b8a9a;color:#fff}
+.go{background:#f07a2a;font-size:22px;padding:12px 40px}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-weight:900;font-size:22px;color:#2a1a12}
+#hud .r{display:flex;gap:16px;align-items:center}
+#hud button{pointer-events:auto;min-height:40px;font-size:14px;padding:6px 14px}
+#best{opacity:.6}
+#score.flash{opacity:.2}
+#meter{display:flex;align-items:center;gap:8px;font-size:14px}
+#meterBar{width:130px;height:16px;border:3px solid #2a1a12;border-radius:9px;background:#fff8ea;overflow:hidden}
+body[data-style=pixel] #meterBar{border-radius:0}
+#meterFill{height:100%;background:#2b8a9a;width:100%}
+#meter.ready #meterFill{background:#f2b632}
+</style>
+</head>
+<body data-style="pixel">
+<canvas id="game"></canvas>
+<div id="hud" hidden>
+ <div id="meter"><span>Flap</span><div id="meterBar"><div id="meterFill"></div></div></div>
+ <div class="r"><span id="best">HI 00000</span><span id="score">00000</span><button class="snd" aria-pressed="false">Sound off</button></div>
+</div>
+<div class="panel" id="title">
+ <div class="box">
+  <h1>Roadie</h1>
+  <p>Best: <b id="titleBest">0</b></p>
+  <div class="how"><b>Tap</b> to jump. <b>Tap again in the air</b> to flap and glide when the meter is gold.<br><b>Hold</b> or <b>swipe down</b> to duck; swipe down in the air to drop fast.</div>
+  <div class="row"><button data-style="pixel">Pixel</button><button data-style="cartoon">Cartoon</button></div>
+  <div class="row"><button class="snd" aria-pressed="false">Sound off</button></div>
+  <div class="row"><button class="go" id="play">Run!</button></div>
+ </div>
+</div>
+<div class="panel" id="over" hidden>
+ <div class="box">
+  <h2>Caught!</h2>
+  <p>Score <b id="overScore">0</b> · Best <b id="overBest">0</b></p>
+  <p id="newBest" hidden><b>New best!</b></p>
+  <div class="row"><button class="go" id="again">Run again</button></div>
+  <div class="row"><button id="menu">Menu</button></div>
+ </div>
+</div>
+<script src="sprites.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

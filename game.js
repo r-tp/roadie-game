@@ -78,13 +78,13 @@ function beep(type) {
 }
 
 /* ---------- game state ---------- */
-const GRAV = 2300, JUMP = 780, FLAP_LIFT = .22, GLIDE = 1.0, METER_REFILL = 8;
+const GRAV = 1900, JUMP = 700, FLAP_LIFT = .22, GLIDE = 1.0, METER_REFILL = 8;
 let state = 'title', G;
 function newGame() {
   G = {
-    t: 0, dist: 0, speed: 380, score: 0, nextPoint: 100,
+    t: 0, dist: 0, speed: 280, score: 0, nextPoint: 100,
     p: { y: 0, vy: 0, air: false, duck: false, duckT: 0, flap: 0, lift: 0, anim: 0 },
-    meter: 1, obs: [], gap: 500, flash: 0, shake: 0,
+    meter: 1, obs: [], gap: 500, flash: 0, shake: 0, parts: [], crash: null, freeze: 0, red: 0,
     deco: { dashes: Array.from({ length: 24 }, (_, i) => ({ x: i * 40 + Math.random() * 30, y: Math.random() })) }
   };
 }
@@ -134,7 +134,7 @@ cv.addEventListener('touchcancel', () => { clearTimeout(holdTimer); if (touch &&
 cv.addEventListener('mousedown', () => { if (state === 'play') jumpOrFlap(); });
 window.addEventListener('keydown', e => {
   if (e.repeat) return;
-  if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); state === 'play' ? jumpOrFlap() : start(); }
+  if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); if (state === 'play') jumpOrFlap(); else if (state === 'title' || !$('over').hidden) start(); }
   if (['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); dropOrDuck(true); }
 });
 window.addEventListener('keyup', e => { if (['ArrowDown', 'KeyS'].includes(e.code)) endDuck(); });
@@ -179,7 +179,7 @@ const overlap = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1
 function update(dt) {
   const p = G.p;
   G.t += dt;
-  G.speed = Math.min(900, 380 + G.t * 9);
+  G.speed = Math.min(680, 280 + G.t * 4.5);
   G.dist += G.speed * dt;
   G.score = Math.floor(G.dist / 40);
   if (G.score >= G.nextPoint) { G.nextPoint += 100; G.flash = .6; beep('point'); }
@@ -196,7 +196,7 @@ function update(dt) {
     if (p.y >= 0) { p.y = 0; p.vy = 0; p.air = false; p.flap = 0; }
   }
   if (p.duck && p.duckT !== Infinity) { p.duckT -= dt; if (p.duckT <= 0) p.duck = false; }
-  p.anim += dt * G.speed / 380;
+  p.anim += dt * G.speed / 300;
   // obstacles
   G.gap -= G.speed * dt;
   if (G.gap <= 0) spawn();
@@ -211,10 +211,45 @@ function update(dt) {
   for (const d of G.deco.dashes) { d.x -= G.speed * dt; if (d.x < -20) { d.x += view.w + 60; d.y = Math.random(); } }
 }
 function die() {
-  state = 'over'; G.shake = .3; beep('hit');
+  state = 'crash'; beep('hit');
+  const p = G.p;
+  G.freeze = .14; G.shake = .45; G.red = .3;
+  G.crash = { t: 0, x: 70, y: p.y, vy: -480, vx: -70, rot: 0, vr: -9, bounced: false };
+  const cxp = 100, cyp = groundY + p.y - 30;
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 260;
+    G.parts.push({ k: 'f', x: cxp, y: cyp, vx: Math.cos(a) * v - 80, vy: Math.sin(a) * v - 160, r: Math.random() * 6, vr: (Math.random() - .5) * 14,
+      c: ['#9b6b43', '#5e3b22', '#2b8a9a', '#ead2a6'][i % 4], life: 1.3 + Math.random() * .5 });
+  }
+  for (let i = 0; i < 10; i++) G.parts.push({ k: 'd', x: cxp - 20 + Math.random() * 50, y: groundY - 4, vx: (Math.random() - .5) * 160, vy: -40 - Math.random() * 80, s: 6 + Math.random() * 10, life: .7 + Math.random() * .4 });
+}
+function updateCrash(dt) {
+  if (G.freeze > 0) { G.freeze -= dt; return; }
+  const c = G.crash;
+  c.t += dt;
+  G.speed *= Math.max(0, 1 - dt * 3.5);
+  for (const o of G.obs) o.x -= (G.speed + o.vx * .3) * dt;
+  for (const d of G.deco.dashes) d.x -= G.speed * dt;
+  c.vy += GRAV * dt; c.y += c.vy * dt; c.x += c.vx * dt;
+  if (!c.bounced || c.y < 0) c.rot += c.vr * dt;
+  if (c.y >= 0) { c.y = 0; if (!c.bounced) { c.bounced = true; c.vy = -c.vy * .35; c.vx *= .4; c.vr = -3;
+      for (let i = 0; i < 8; i++) G.parts.push({ k: 'd', x: c.x + 20 + Math.random() * 40, y: groundY - 4, vx: (Math.random() - .5) * 140, vy: -30 - Math.random() * 60, s: 6 + Math.random() * 9, life: .6 + Math.random() * .3 });
+    } else { c.vy = 0; c.vx = 0; c.rot += (-Math.PI - c.rot) * Math.min(1, dt * 10); } }
+  if (c.t > 1.1 && state === 'crash') gameOver();
+}
+function updateParts(dt) {
+  for (const q of G.parts) {
+    q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt;
+    if (q.k === 'f') { q.vy += 380 * dt; q.vx *= 1 - dt * 1.5; q.vy = Math.min(q.vy, 90); q.r += q.vr * dt; }
+    else { q.vx *= 1 - dt * 3; q.vy *= 1 - dt * 3; q.s += dt * 14; }
+  }
+  G.parts = G.parts.filter(q => q.life > 0 && q.y < groundY + 10);
+}
+function gameOver() {
+  state = 'over';
   if (G.score > best) { best = G.score; store.set('best', best); $('newBest').hidden = false; } else $('newBest').hidden = true;
   $('overScore').textContent = G.score; $('overBest').textContent = best;
-  setTimeout(() => { $('over').hidden = false; }, 350);
+  $('over').hidden = false;
 }
 
 /* ---------- drawing ---------- */
@@ -242,7 +277,7 @@ function draw() {
   const pix = style === 'pixel', vw = view.w, vh = view.h;
   cx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   cx.imageSmoothingEnabled = !pix;
-  if (G.shake > 0) { cx.translate((Math.random() - .5) * 8, (Math.random() - .5) * 8); }
+  if (G.shake > 0) { const m = 14 * G.shake / .45; cx.translate((Math.random() - .5) * m, (Math.random() - .5) * m); }
   // day -> sunset -> dusk and back, one full cycle every 2400 points
   const cyc = (G.score % 2400) / 2400, tt = (1 - Math.cos(cyc * Math.PI * 2)) ; // 0..2..0
   const [top, bot, sun, m1, m2, gr] = sky(Math.min(2, tt));
@@ -277,9 +312,27 @@ function draw() {
   else if (p.air) pose = p.flap > 0 ? (p.lift > 0 && Math.floor(G.t * 20) % 2 ? 'rr_jump' : 'rr_fly') : 'rr_jump';
   else if (p.duck) pose = 'rr_duck';
   else pose = Math.floor(p.anim * 9) % 2 ? 'rr_runB' : 'rr_runA';
-  drawSprite(pose, rrx, groundY + p.y);
+  if (G.crash) {
+    const c = G.crash, s = cache[style].rr_jump;
+    if (s) { cx.save(); cx.translate(c.x - 70 + rrx + s.w / 2, groundY + c.y - s.h * .45); cx.rotate(c.rot); cx.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); cx.restore(); }
+    if (c.bounced && c.vy === 0) stars(c.x + 30, groundY - 46);
+  } else drawSprite(pose, rrx, groundY + p.y);
+  for (const q of G.parts) {
+    const a = Math.min(1, q.life * 1.5); cx.globalAlpha = a;
+    if (q.k === 'f') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.r); cx.fillStyle = q.c;
+      if (pix) cx.fillRect(-5, -2, 10, 4); else { cx.beginPath(); cx.ellipse(0, 0, 7, 2.6, 0, 0, 7); cx.fill(); cx.strokeStyle = '#2a1a12'; cx.lineWidth = 1; cx.stroke(); }
+      cx.restore(); }
+    else { cx.fillStyle = '#d9b98a'; if (pix) cx.fillRect(Math.round(q.x - q.s / 2), Math.round(q.y - q.s / 2), Math.round(q.s), Math.round(q.s)); else { cx.beginPath(); cx.arc(q.x, q.y, q.s / 2, 0, 7); cx.fill(); } }
+    cx.globalAlpha = 1;
+  }
+  if (G.red > 0) { cx.fillStyle = `rgba(255,70,40,${(G.red / .3 * .35).toFixed(3)})`; cx.fillRect(-20, -20, vw + 40, vh + 40); }
   if (window.DEBUG_BOXES) { cx.strokeStyle = 'red'; cx.strokeRect(...playerBox()); G.obs.forEach(o => cx.strokeRect(...hitbox(o))); }
   hud();
+}
+function stars(x, y) {
+  cx.fillStyle = '#ffd35a'; cx.strokeStyle = '#2a1a12'; cx.lineWidth = 1.5;
+  for (let i = 0; i < 3; i++) { const a = G.t * 4 + i * 2.1, sx = x + Math.cos(a) * 18, sy = y + Math.sin(a) * 6;
+    cx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 2.5 : 6, b = k * Math.PI / 5 - Math.PI / 2; cx.lineTo(sx + Math.cos(b) * r, sy + Math.sin(b) * r); } cx.closePath(); cx.fill(); cx.stroke(); }
 }
 function rgbHex(rgb) { const m = rgb.match(/\d+/g); return '#' + m.map(v => (+v).toString(16).padStart(2, '0')).join(''); }
 function mesas(off, base, col, pix, seed) {
@@ -308,8 +361,11 @@ let last = 0;
 function frame(ts) {
   const dt = Math.min(.033, (ts - last) / 1000 || 0); last = ts;
   if (state === 'play') update(dt);
+  else if (state === 'crash') updateCrash(dt);
+  if (G.parts.length) updateParts(dt);
+  if (G.red > 0 && !(G.freeze > 0)) G.red -= dt;
   else if (state === 'title') { G.dist += 200 * dt; G.p.anim += dt; for (const d of G.deco.dashes) { d.x -= 200 * dt; if (d.x < -20) d.x += view.w + 60; } }
-  if (G.shake > 0) G.shake -= dt;
+  if (G.shake > 0 && !(G.freeze > 0)) G.shake -= dt;
   draw();
   requestAnimationFrame(frame);
 }
@@ -342,5 +398,5 @@ $('titleBest').textContent = best;
 resize();
 requestAnimationFrame(frame);
 if (window.ROADIE_TEST) window.__r = { get G() { return G; }, get state() { return state; }, jumpOrFlap, dropOrDuck, endDuck, groundY: () => groundY };
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
 })();

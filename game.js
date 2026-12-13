@@ -214,7 +214,7 @@ function die() {
   state = 'crash'; beep('hit');
   const p = G.p;
   G.freeze = .14; G.shake = .45; G.red = .3;
-  G.crash = { t: 0, x: 70, y: p.y, vy: -480, vx: -70, rot: 0, vr: -9, bounced: false };
+  G.crash = { t: 0, x: 70, y: p.y, vy: -620, vx: -90, rot: 0, vr: -11, bounced: false };
   const cxp = 100, cyp = groundY + p.y - 30;
   for (let i = 0; i < 16; i++) {
     const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 260;
@@ -235,7 +235,7 @@ function updateCrash(dt) {
   if (c.y >= 0) { c.y = 0; if (!c.bounced) { c.bounced = true; c.vy = -c.vy * .35; c.vx *= .4; c.vr = -3;
       for (let i = 0; i < 8; i++) G.parts.push({ k: 'd', x: c.x + 20 + Math.random() * 40, y: groundY - 4, vx: (Math.random() - .5) * 140, vy: -30 - Math.random() * 60, s: 6 + Math.random() * 9, life: .6 + Math.random() * .3 });
     } else { c.vy = 0; c.vx = 0; c.rot += (-Math.PI - c.rot) * Math.min(1, dt * 10); } }
-  if (c.t > 1.1 && state === 'crash') gameOver();
+  if (c.t > 1.6 && state === 'crash') gameOver();
 }
 function updateParts(dt) {
   for (const q of G.parts) {
@@ -398,5 +398,10 @@ $('titleBest').textContent = best;
 resize();
 requestAnimationFrame(frame);
 if (window.ROADIE_TEST) window.__r = { get G() { return G; }, get state() { return state; }, jumpOrFlap, dropOrDuck, endDuck, groundY: () => groundY };
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+  // a new version took over: reload once so the fresh game files are used (unless mid-run)
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && state !== 'play') location.reload(); });
+}
 })();
